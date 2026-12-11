@@ -1,7 +1,7 @@
 // Offline support. Serves the app from cache so it opens with no signal,
 // and quietly fetches a fresh copy in the background when there is signal.
 // Bump CACHE when shipping a new version so old files get cleared.
-const CACHE = 'kfm-v4';
+const CACHE = 'kfm-v5';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -16,7 +16,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      // only clear this app's old caches; other apps share this address
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('kfm-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
