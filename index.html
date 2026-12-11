@@ -693,6 +693,13 @@ function restore(file, kind) {
 
 /* offline support: only works when served over https (GitHub Pages) or localhost */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // when a new version takes over, refresh once so it shows on this open, not the next one
+  const hadController = !!navigator.serviceWorker.controller;
+  let refreshed = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || refreshed) return;
+    refreshed = true; flush(); saveCar(); location.reload();
+  });
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
