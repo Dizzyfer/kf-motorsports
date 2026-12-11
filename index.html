@@ -141,6 +141,43 @@ select.cell:valid,input.cell:not(:placeholder-shown){background:var(--card);bord
 .mrow.head{padding:0 0 4px}
 .cyl{height:44px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;color:var(--t2)}
 .cell.l{text-align:left;text-align-last:left;padding:0 12px;font-weight:500}
+/* car tracker */
+.card h2 .h2m{margin-left:auto;font-size:13px;font-weight:400;color:var(--t3)}
+.card h2 .h2m.hot{color:var(--ac);font-weight:600}
+.note{margin:0 0 12px;font-size:13px;line-height:20px;color:var(--t2)}
+.ivs{margin-top:8px}
+.iv{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.iv:first-child{border-top:0}
+.iv-main{flex:1;min-width:0}
+.iv-name{font-size:15px;font-weight:500}
+.iv-st{font-size:13px;color:var(--t3);margin-top:2px}
+.iv.due .iv-st{color:var(--ac);font-weight:600}
+.boxes{display:grid;gap:4px;margin-top:8px;max-width:240px}
+.boxes i{height:8px;border-radius:2px;background:var(--raised);border:1px solid var(--line)}
+.boxes i.on{background:var(--t2);border-color:transparent}
+.iv.due .boxes i.on{background:var(--ac)}
+.btn.sm{flex:none;height:36px;padding:0 12px;font-size:14px;border-radius:8px}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.wide{width:100%;margin-top:12px}
+.chks{display:flex;flex-direction:column}
+.chk{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 0;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+.chk:first-child{border-top:0}
+.chk input{position:absolute;opacity:0;pointer-events:none}
+.chk .box{flex:none;width:24px;height:24px;border-radius:6px;border:1.5px solid var(--line-2);background:var(--card);
+  display:flex;align-items:center;justify-content:center;color:#fff;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.chk .box svg{width:16px;height:16px;stroke-width:2.5;opacity:0;transition:opacity .15s var(--ease)}
+.chk input:checked + .box{background:var(--ac);border-color:var(--ac)}
+.chk input:checked + .box svg{opacity:1}
+.chk input:checked ~ span:last-child{color:var(--t3)}
+.chk input:focus-visible + .box{outline:2px solid var(--ac);outline-offset:2px}
+.foot-tools{padding-top:4px}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;
+  width:calc(100% - 32px);max-width:640px;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;
+  background:var(--t1);color:#fff;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);
+  animation:toastIn .3s var(--ease)}
+.toast span{flex:1}
+.toast button{border:0;background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:14px;height:36px;padding:0 16px;border-radius:8px}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 </style>
 </head>
 <body>
@@ -157,6 +194,7 @@ const ICON = {
   left:  '<svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
   right: '<svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
   plus:  '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+  check: '<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
 };
 const STORE = 'kfm.setup.v1';
 const SESS = ['T/T', 'H1', 'H2', 'Feat'];
@@ -285,6 +323,7 @@ const FLUIDS = [
 const KINDS = {
   setup: { tab: 'Setup', sub: 'Setup sheets', add: 'New setup sheet', noun: 'setup sheet' },
   motor: { tab: 'Motor', sub: 'Motor maintenance', add: 'New motor record', noun: 'motor record' },
+  car:   { tab: 'Car', sub: 'Car maintenance' },
 };
 const kindOf = s => (s.type && KINDS[s.type]) ? s.type : 'setup';
 
@@ -318,6 +357,7 @@ function renderList(kind) {
   // drop a sheet that was opened and never filled in
   if (lastOpened && DB[lastOpened] && isBlank(DB[lastOpened])) { delete DB[lastOpened]; persist(); }
   lastOpened = null; CUR = null;
+  if (kind === 'car') return renderCar();
 
   const K = KINDS[kind];
   const sheets = Object.values(DB).filter(s => kindOf(s) === kind).sort((a, b) =>
@@ -337,7 +377,7 @@ function renderList(kind) {
       <button class="btn sec" id="rs">Restore</button>
       <input type="file" id="file" accept="application/json,.json" hidden>
     </div>
-    <div class="hint">${sheets.length} ${K.noun}${sheets.length === 1 ? '' : 's'} on this phone. Backup saves both tabs.</div>
+    <div class="hint">${sheets.length} ${K.noun}${sheets.length === 1 ? '' : 's'} on this phone. Backup saves every tab.</div>
     <div class="list">
       ${sheets.length ? sheets.map(s => `
         <button class="item" data-id="${s.id}"><div class="body">
@@ -488,9 +528,139 @@ function flush() { if (dirty) { clearTimeout(saveT); persist(); dirty = false; }
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
+
+/* ---------- car maintenance tracker (one live tracker, not saved records) ---------- */
+const CAR_KEY = 'kfm.car.v1';
+// [key, label, meetings before it's due] from his tracker sheet
+const INTERVALS = [
+  ['oil', 'Engine oil', 2], ['filter', 'Engine filter', 2], ['coolant', 'Coolant', 10],
+  ['kingpins', 'Kingpins greased', 4], ['hubs', 'Hub bearings greased', 10],
+  ['torsion', 'Torsion bars greased', 2], ['torqueball', 'Torque ball greased', 2],
+  ['birdcage', 'Birdcage bearings greased', 4], ['driveline', 'Driveline greased', 4],
+  ['fuelfilter', 'Clean fuel filter', 2],
+];
+const CHECKS = [
+  'Clean transporter', 'Re-stock fluids', 'Check tear-off count', 'Fuel mule', 'Fuel generator',
+  'Fuel heater', 'Wash racesuit and helmet', 'Wash car', 'Clean and oil air filter', 'Valve lash',
+  'Clean injectors', 'Change bars if required', 'Square front end', 'Square rear end', 'Re-block car',
+  'Check shocks', 'Check brake pads', 'Check brake fluid', 'Check P/S fluid', 'Change gear if required',
+  'Check rear end oil', 'Check MSD cables', 'Fill fuel jugs', 'Fill car to 15 gallons', 'Bolt check',
+  'Mount and groove tyres', 'Check all tools in mule', 'Check spares inventory',
+].map(l => [l.toLowerCase().replace(/[^a-z0-9]+/g, '-'), l]);
+const CAR_HEAD = HEAD;   // same event fields as the setup sheet
+
+function loadCar() {
+  try { const c = JSON.parse(localStorage.getItem(CAR_KEY) || 'null'); if (c && c.counts) return c; } catch (e) {}
+  return { head: { date: todayISO() }, counts: {}, done: {}, updated: 0 };
+}
+let CAR = loadCar();
+function saveCar() {
+  CAR.updated = Date.now();
+  try { localStorage.setItem(CAR_KEY, JSON.stringify(CAR)); return true; } catch (e) { storageOK = false; return false; }
+}
+
+/* undo toast: every car action can be taken back for a few seconds */
+let toastT;
+function toast(msg, undo) {
+  clearTimeout(toastT);
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status');
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>Undo</button>' : ''}`;
+  document.body.appendChild(t);
+  if (undo) t.querySelector('button').onclick = () => { undo(); t.remove(); };
+  toastT = setTimeout(() => t.remove(), 6000);
+}
+function carAction(msg, fn) {
+  const snap = JSON.stringify(CAR);
+  fn(); saveCar(); renderCar(true);
+  toast(msg, () => { CAR = JSON.parse(snap); saveCar(); renderCar(true); });
+}
+
+function renderCar(keepScroll) {
+  const c = CAR;
+  const dueCount = INTERVALS.filter(([k, , n]) => (c.counts[k] || 0) >= n).length;
+  const doneCount = CHECKS.filter(([k]) => c.done[k]).length;
+
+  const ivRows = INTERVALS.map(([k, label, n]) => {
+    const v = c.counts[k] || 0, due = v >= n, over = v - n;
+    const status = due ? (over > 0 ? `Overdue by ${over} meeting${over === 1 ? '' : 's'}` : 'Due now')
+      : `${v} of ${n} meetings`;
+    return `<div class="iv${due ? ' due' : ''}">
+      <div class="iv-main"><div class="iv-name">${label}</div><div class="iv-st">${status}</div>
+        <div class="boxes" style="grid-template-columns:repeat(${n},1fr)" aria-hidden="true">
+          ${Array.from({ length: n }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</div></div>
+      <button class="btn sec sm" data-reset="${k}" ${v ? '' : 'disabled'}>Reset</button></div>`;
+  }).join('');
+
+  const checkRows = CHECKS.map(([k, label]) => `
+    <label class="chk"><input type="checkbox" data-chk="${k}" ${c.done[k] ? 'checked' : ''}><span class="box">${ICON.check}</span><span>${label}</span></label>`).join('');
+
+  app.innerHTML = `
+    <div class="top">${brand('car')}
+      <div class="tabs">${Object.entries(KINDS).map(([k, x]) => `<button data-kind="${k}" class="${k === 'car' ? 'on' : ''}">${x.tab}</button>`).join('')}</div>
+    </div>
+    ${storageOK ? '' : '<div class="warn">This browser is blocking storage, so the tracker won\'t be kept. Hit Backup before you close the page.</div>'}
+    <div id="car">
+      <section class="card" id="sec-carinfo"><h2>Event</h2><div class="in pad"><div class="hgrid">
+        ${CAR_HEAD.map(h => `<div class="${h.full ? 'full' : ''}"><label class="lab" for="c-${h.k}">${h.l}</label>
+          <input class="tx" id="c-${h.k}" ${h.type ? `type="${h.type}"` : 'placeholder=" "'} data-car-h="${h.k}" value="${esc(c.head[h.k])}"></div>`).join('')}
+      </div></div></section>
+
+      <section class="card" id="sec-iv"><h2>Service intervals<span class="h2m${dueCount ? ' hot' : ''}">${dueCount ? dueCount + ' due' : 'Nothing due'}</span></h2>
+        <div class="in pad">
+          <p class="note">Meetings since each job was last done. Add a meeting after every race night, and reset a line once the job's done.</p>
+          <button class="btn pri" id="addmeet">${ICON.plus}Add a meeting to all</button>
+          <div class="ivs">${ivRows}</div>
+        </div></section>
+
+      <section class="card" id="sec-chk"><h2>Every meeting<span class="h2m">${doneCount} of ${CHECKS.length} done</span></h2>
+        <div class="in pad"><div class="chks">${checkRows}</div>
+          <button class="btn sec wide" id="clearall" ${doneCount ? '' : 'disabled'}>Clear all ticks</button></div></section>
+    </div>
+    <div class="tools foot-tools">
+      <button class="btn sec" id="bk">Backup</button>
+      <button class="btn sec" id="rs">Restore</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </div>
+    <div class="hint">Backup saves every tab, including this tracker.</div>`;
+
+  app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => location.replace('#list=' + b.dataset.kind));
+  app.querySelector('#bk').onclick = backup;
+  const f = app.querySelector('#file');
+  app.querySelector('#rs').onclick = () => f.click();
+  f.onchange = () => f.files[0] && restore(f.files[0], 'car');
+
+  const root = app.querySelector('#car');
+  let headT;
+  root.addEventListener('input', e => {
+    const k = e.target.dataset.carH;
+    if (k === undefined) return;
+    c.head[k] = e.target.value;
+    clearTimeout(headT); headT = setTimeout(saveCar, 250);
+  });
+  root.addEventListener('change', e => {
+    const k = e.target.dataset.chk;
+    if (k === undefined) return;
+    c.done[k] = e.target.checked; saveCar();
+    const n = CHECKS.filter(([x]) => c.done[x]).length;
+    root.querySelector('#sec-chk .h2m').textContent = `${n} of ${CHECKS.length} done`;
+    root.querySelector('#clearall').disabled = !n;
+  });
+  root.querySelector('#addmeet').onclick = () => carAction('Added a meeting to every counter', () => {
+    INTERVALS.forEach(([k]) => { c.counts[k] = (c.counts[k] || 0) + 1; });
+  });
+  root.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => {
+    const k = b.dataset.reset, label = INTERVALS.find(x => x[0] === k)[1];
+    carAction(`${label} reset to 0`, () => { c.counts[k] = 0; });
+  });
+  root.querySelector('#clearall').onclick = () => carAction('Cleared all ticks', () => { c.done = {}; });
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+
 /* ---------- backup / restore ---------- */
 function backup() {
-  const blob = new Blob([JSON.stringify({ app: 'kfm-setup', version: 1, exported: new Date().toISOString(), sheets: DB }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'kfm-setup', version: 1, exported: new Date().toISOString(), sheets: DB, car: CAR }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'KF Motorsports backup ' + todayISO() + '.json';
@@ -510,7 +680,11 @@ function restore(file, kind) {
         else if ((s.updated || 0) > (DB[id].updated || 0)) { DB[id] = s; updated++; }
       }
       persist();
-      alert(`Restore done: ${added} new, ${updated} updated. Newer copies on this phone were kept.`);
+      let carNote = '';
+      if (data.car && data.car.counts && (data.car.updated || 0) > (CAR.updated || 0)) {
+        CAR = data.car; localStorage.setItem(CAR_KEY, JSON.stringify(CAR)); carNote = ' Car tracker restored.';
+      }
+      alert(`Restore done: ${added} new, ${updated} updated. Newer copies on this phone were kept.${carNote}`);
       renderList(kind || 'setup');
     } catch (e) { alert('That file isn\'t a setup backup.'); }
   };

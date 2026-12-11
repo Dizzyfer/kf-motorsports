@@ -1,6 +1,6 @@
 # KF Motorsports
 
-Setup sheets and motor maintenance records for the 58 sprint car, as a phone app that works offline in the pits.
+Setup sheets, motor maintenance records and the car maintenance tracker for the 58 sprint car, as a phone app that works offline in the pits.
 
 **Open it:** https://dizzyfer.github.io/kf-motorsports/
 
