@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KF Motorsports">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>KF Motorsports</title>
+<style>
+/* Livery world: white bodywork, quiet greys, one orange accent.
+   The loud bits (58, wordmark, stripes) live in the header only. */
+:root{
+  --bg:#fafafa; --card:#fff; --raised:#f4f4f5;
+  --line:rgba(23,23,23,.08); --line-2:rgba(23,23,23,.16);
+  --t1:#171717; --t2:#525252; --t3:#737373; --ph:#a3a3a3;
+  --ac:#d63d06; --ac-press:#c23500;          /* accent, passes 4.5:1 with white */
+  --livery-or:#ff4f12; --livery-bl:#1f8be8;  /* stripes only */
+  --neg:#dc2626;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--t1);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:680px;margin:0 auto;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+
+/* ---------- header: the livery lockup ---------- */
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top)}
+.brand{position:relative;overflow:hidden;height:64px;display:flex;align-items:center;padding:0 16px;gap:12px}
+.brand .stripes{position:absolute;right:-36px;top:0;height:100%;width:124px;pointer-events:none}
+.brand .stripes i{position:absolute;height:12px;transform:skewX(-32deg)}
+.brand .stripes .s1{background:var(--livery-or);top:16px;right:40px;width:80px}
+.brand .stripes .s2{background:var(--livery-bl);top:36px;right:16px;width:100px}
+.num{font-weight:900;font-style:italic;font-size:32px;line-height:1;color:#fff;letter-spacing:-1px;
+  -webkit-text-stroke:5px var(--t1);paint-order:stroke fill;text-shadow:3px 3px 0 var(--t1)}
+.bt{display:flex;flex-direction:column;gap:2px;line-height:1.1;z-index:1}
+.bt b{font-weight:900;font-style:italic;font-size:18px;letter-spacing:.2px}
+.bt span{font-weight:400;font-size:13px;color:var(--t3)}
+
+.bar{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px 0 8px}
+.back{display:flex;align-items:center;gap:4px;border:0;background:none;height:40px;padding:0 8px;border-radius:8px;
+  font-size:15px;font-weight:500;color:var(--t1);transition:background-color .15s var(--ease)}
+.back svg{color:var(--t3)}
+.back:active{background:var(--raised)}
+.title{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved{font-size:12px;color:var(--t3);white-space:nowrap}
+.saved.bad{color:var(--neg);font-weight:500}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips a{flex:none;display:flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;
+  text-decoration:none;color:var(--t2);background:var(--raised);font-size:13px;font-weight:500;
+  transition:background-color .15s var(--ease),color .15s var(--ease)}
+.chips a:active{background:#e8e8ea;color:var(--t1)}
+
+/* tabs: signature stripe pair marks the active one */
+.tabs{display:flex;margin:0 16px 12px;background:var(--raised);border-radius:12px;padding:4px}
+.tabs button{position:relative;flex:1;border:0;background:none;height:40px;border-radius:8px;
+  font-size:15px;font-weight:500;color:var(--t3);transition:background-color .15s var(--ease),color .15s var(--ease)}
+.tabs button.on{background:var(--card);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tabs button.on::before,.tabs button.on::after{content:"";position:absolute;bottom:4px;height:3px;width:12px;transform:skewX(-32deg)}
+.tabs button.on::before{background:var(--livery-or);left:calc(50% - 13px)}
+.tabs button.on::after{background:var(--livery-bl);left:calc(50% + 1px)}
+
+/* ---------- list view ---------- */
+.actions{padding:16px 16px 8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;height:44px;padding:0 16px;
+  font-size:15px;font-weight:500;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn.pri{width:100%;height:48px;background:var(--ac);color:#fff;font-size:16px;font-weight:600}
+.btn.pri:active{background:var(--ac-press)}
+.btn.sec{flex:1;background:var(--card);border:1px solid var(--line-2);color:var(--t1)}
+.btn.sec:active{background:var(--raised)}
+.btn.del{width:100%;height:48px;background:var(--card);color:var(--neg);border:1px solid var(--line-2)}
+.tools{display:flex;gap:8px;padding:0 16px}
+.hint{padding:8px 16px 12px;font-size:13px;line-height:20px;color:var(--t3)}
+.list{padding:0 16px;display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+  text-align:left;width:100%;padding:12px 12px 12px 16px;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+.item:active{background:var(--raised);transform:scale(.99)}
+.item .body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.item .d{font-size:13px;color:var(--t2)}
+.item .n{font-weight:600;font-size:16px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .m{font-size:13px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .m:empty{display:none}
+.item svg{color:var(--ph)}
+.empty{text-align:center;color:var(--t3);padding:48px 24px;font-size:15px}
+.warn{margin:12px 16px 0;padding:12px 16px;border-radius:10px;background:#fef2f2;border:1px solid rgba(220,38,38,.2);
+  color:#991b1b;font-size:13px;line-height:20px}
+
+/* ---------- editor ---------- */
+.card{background:var(--card);margin:12px 8px;border:1px solid var(--line);border-radius:16px;overflow:hidden;scroll-margin-top:136px}
+.card h2{margin:0;display:flex;align-items:center;height:48px;padding:0 16px;font-size:16px;font-weight:600;
+  border-bottom:1px solid var(--line)}
+.card .in{padding:12px 8px 8px}
+.card .in.pad{padding:12px}
+
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.hgrid .full{grid-column:1/-1}
+.lab{display:block;font-size:13px;line-height:16px;color:var(--t2);margin-bottom:4px}
+.tx{width:100%;height:48px;border:1px solid transparent;border-radius:8px;background:var(--raised);
+  font-size:16px;padding:0 12px;color:var(--t1);font-family:inherit;
+  transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+textarea.tx{height:auto;min-height:96px;padding:12px;resize:vertical;line-height:22px}
+.tx:not(:placeholder-shown),.tx[type=date]{background:var(--card);border-color:var(--line-2)}
+.tx:focus,.cell:focus{outline:2px solid var(--ac);outline-offset:-1px;background:var(--card)}
+
+.row{display:grid;grid-template-columns:60px repeat(4,minmax(0,1fr));gap:4px;align-items:center;padding:2px 0}
+.row.head{padding:0 0 4px}
+.row.head div,.mrow.head div{font-size:12px;line-height:16px;font-weight:500;text-align:center;color:var(--t3)}
+.rl{font-size:13px;line-height:16px;font-weight:500;color:var(--t1)}
+.cell{width:100%;height:44px;border:1px solid transparent;border-radius:8px;background:var(--raised);
+  font-size:16px;font-weight:600;color:var(--t1);text-align:center;text-align-last:center;padding:0;
+  -webkit-appearance:none;appearance:none;font-family:inherit;font-variant-numeric:tabular-nums;
+  transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+select.cell:invalid{color:var(--ph);font-weight:400}
+.cell::placeholder,.tx::placeholder{color:var(--ph);font-weight:400;opacity:1}
+select.cell:valid,input.cell:not(:placeholder-shown){background:var(--card);border-color:var(--line-2)}
+
+.long{padding:12px 4px 4px;border-top:1px solid var(--line)}
+.long:first-of-type{border-top:0;padding-top:0}
+.long .rl{margin-bottom:8px}
+.lr{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;margin-bottom:4px}
+.lr span{font-size:12px;font-weight:500;color:var(--t3);text-align:center}
+.lr .tx{height:44px}
+.lr textarea.tx{min-height:64px}
+.sub{height:1px;background:var(--line);margin:8px 0 12px}
+.foot{padding:12px 16px 24px}
+
+/* motor tables */
+.mrow{display:grid;gap:4px;align-items:center;padding:2px 0}
+.mrow.head{padding:0 0 4px}
+.cyl{height:44px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;color:var(--t2)}
+.cell.l{text-align:left;text-align-last:left;padding:0 12px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* =========================================================
+   KF Motorsports: setup sheets + motor maintenance. Single-file, offline.
+   Data lives in this browser's localStorage. Backup = JSON file.
+   ========================================================= */
+
+/* lucide line icons, one size, one stroke */
+const ICON = {
+  left:  '<svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
+  right: '<svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
+  plus:  '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+};
+const STORE = 'kfm.setup.v1';
+const SESS = ['T/T', 'H1', 'H2', 'Feat'];
+
+/* Build a dropdown list from a range. signed = show + on positives. */
+function range(a, b, step, signed) {
+  const out = [], n = Math.round((b - a) / step);
+  for (let i = 0; i <= n; i++) {
+    const v = +(a + i * step).toFixed(2);
+    out.push(signed && v > 0 ? '+' + v : String(v));
+  }
+  return out;
+}
+
+const BAR = ['975', '987', '1000', '1012', '1025', '1050', '1075'];
+/* Sheet listed 5.91 twice and 5.74 before 5.73: deduped and sorted. */
+const GEAR = ['5.60', '5.62', '5.67', '5.73', '5.74', '5.82', '5.88', '5.91', '5.96', '6.06'];
+
+const FRONT = [
+  { k: 'psi',   l: 'PSI',         o: range(8, 14, 0.5) },
+  { k: 'block', l: 'Block',       o: range(2, 6, 0.25) },
+  { k: 'turns', l: 'Turns',       o: range(-4, 4, 0.25, true) },
+  { k: 'bar',   l: 'Bar',         o: BAR },
+  { k: 'shock', l: 'Shock' },
+  { k: 'ride',  l: 'Ride height' },
+];
+const REAR = [
+  { k: 'psi',     l: 'PSI',        o: range(4, 10, 0.5) },
+  { k: 'block',   l: 'Block',      o: range(2, 6, 0.25) },
+  { k: 'turns',   l: 'Turns',      o: range(-4, 4, 0.25, true) },
+  { k: 'bar',     l: 'Bar',        o: BAR },
+  { k: 'shock',   l: 'Shock' },
+  { k: 'ride',    l: 'Ride height' },
+  { k: 'tyre',    l: 'Tyre',       o: ['D12A', 'D20A', 'HTAU'] },
+  { k: 'size',    l: 'Size',       o: range(91, 108, 0.25) },
+  { k: 'offset',  l: 'Offset',     o: range(4, 8, 1) },
+  { k: 'spacing', l: 'Spacing',    o: range(12, 19, 0.25) },
+  { k: 'rrod',    l: 'Radius rod', o: ['Up', 'Down'] },
+];
+
+const SECTIONS = [
+  { id: 'lf',  name: 'Left front',  short: 'LF',  rows: FRONT },
+  { id: 'rf',  name: 'Right front', short: 'RF',  rows: FRONT, alt: 1 },
+  { id: 'lr',  name: 'Left rear',   short: 'LR',  rows: REAR },
+  { id: 'rr',  name: 'Right rear',  short: 'RR',  rows: REAR, alt: 1 },
+  { id: 'gen', name: 'General',     short: 'General', rows: [
+    { k: 'gear',     l: 'Gear',        o: GEAR },
+    { k: 'stagger',  l: 'Stagger',     o: range(8, 12, 0.25) },
+    { k: 'fuels',    l: 'Fuel start' },
+    { k: 'fuele',    l: 'Fuel end' },
+    { k: 'topwing',  l: 'Top wing',    o: range(-7, 7, 1, true) },
+    { k: 'treehole', l: 'Wing tree hole', o: range(1, 10, 1) },
+  ]},
+  { id: 'mot', name: 'Motor', short: 'Motor', alt: 1, rows: [
+    { k: 'adr',   l: 'ADR',       o: range(88, 100, 0.5) },
+    { k: 'hs',    l: 'H/S',       o: range(80, 120, 5) },
+    { k: 'pill',  l: 'Main pill', o: range(58, 86, 2) },
+    { k: 'temp',  l: 'Temp',      o: range(160, 240, 5) },
+    { k: 'highs', l: "High's",    o: range(7000, 9500, 100) },
+    { k: 'lows',  l: "Low's",     o: range(5000, 8000, 100) },
+  ]},
+  { id: 'trk', name: 'Track', short: 'Track', rows: [
+    { k: 'surface',  l: 'Surface',  long: 1 },
+    { k: 'handling', l: 'Handling', long: 1 },
+    { k: 'comments', l: 'Comments', long: 2 },
+    { k: 'start',    l: 'Start',    o: range(1, 28, 1) },
+    { k: 'finish',   l: 'Finish',   o: range(1, 28, 1) },
+  ]},
+];
+const HEAD = [
+  { k: 'date',    l: 'Date', type: 'date' },
+  { k: 'track',   l: 'Track' },
+  { k: 'event',   l: 'Event', full: 1 },
+  { k: 'chassis', l: 'Chassis' },
+  { k: 'motor',   l: 'Motor' },
+  { k: 'headers', l: 'Headers', full: 1 },
+];
+
+/* ---------- storage ---------- */
+let storageOK = true;
+function loadAll() {
+  try { return JSON.parse(localStorage.getItem(STORE) || '{}'); }
+  catch (e) { storageOK = false; return {}; }
+}
+let DB = loadAll();
+function persist() {
+  try { localStorage.setItem(STORE, JSON.stringify(DB)); storageOK = true; return true; }
+  catch (e) { storageOK = false; return false; }
+}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const dmy = iso => iso ? iso.split('-').reverse().join('/') : 'No date';
+function sheetName(s) {
+  const parts = [s.date ? dmy(s.date) : '', s.track, s.event].map(x => (x || '').trim()).filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Untitled sheet';
+}
+/* ---------- motor maintenance sheet (from his weekly record) ---------- */
+const CYL = ['1', '3', '5', '7', '2', '4', '6', '8'];
+const MOTOR_HEAD = [
+  { k: 'date',     l: 'Date', type: 'date' },
+  { k: 'track',    l: 'Track' },
+  { k: 'event',    l: 'Event', full: 1 },
+  { k: 'motor',    l: 'Motor' },
+  { k: 'headers',  l: 'Headers' },
+  { k: 'meetlaps', l: 'Meeting laps', num: 'numeric' },
+  { k: 'overlaps', l: 'Overall laps', num: 'numeric' },
+];
+const MOTOR_TABLES = [
+  { id: 'valves',  name: 'Valves and leakdown', cols: [
+    { k: 'iv', l: 'Intake diff' }, { k: 'ev', l: 'Exhaust diff' }, { k: 'ld', l: 'Leakdown %', num: 'decimal' } ] },
+  { id: 'springs', name: 'Valve springs', alt: 1, cols: [
+    { k: 'vsp', l: 'Pressure', num: 'decimal' }, { k: 'vsm', l: 'Num meets', num: 'numeric' } ] },
+  { id: 'plugs',   name: 'Spark plugs', cols: [
+    { k: 'spc', l: 'Colour / condition', w: 1 }, { k: 'spg', l: 'Gap', num: 'decimal' }, { k: 'spm', l: 'Num meets', num: 'numeric' } ] },
+];
+const FLUIDS = [
+  { k: 'coolLevel',  l: 'Coolant level' },
+  { k: 'coolMeets',  l: 'Coolant num meetings', num: 'numeric' },
+  { k: 'oilDrained', l: 'Oil amount drained' },
+  { k: 'oilMeets',   l: 'Oil num meetings', num: 'numeric' },
+];
+
+const KINDS = {
+  setup: { tab: 'Setup', sub: 'Setup sheets', add: 'New setup sheet', noun: 'setup sheet' },
+  motor: { tab: 'Motor', sub: 'Motor maintenance', add: 'New motor record', noun: 'motor record' },
+};
+const kindOf = s => (s.type && KINDS[s.type]) ? s.type : 'setup';
+
+function newSheet(type) {
+  const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return { id, type, date: todayISO(), track: '', event: '', notes: '', v: {}, created: Date.now(), updated: Date.now() };
+}
+function isBlank(s) {
+  const skip = ['id', 'type', 'date', 'created', 'updated', 'v'];
+  return !Object.entries(s).some(([k, x]) => !skip.includes(k) && x) &&
+    !Object.values(s.v).some(a => Array.isArray(a) ? a.some(Boolean) : a);
+}
+
+/* ---------- routing (hash, so phone back button works) ---------- */
+const app = document.getElementById('app');
+function route() {
+  const m = location.hash.match(/^#s=(.+)$/);
+  if (m && DB[m[1]]) return renderEditor(DB[m[1]]);
+  const l = location.hash.match(/^#list=(\w+)$/);
+  renderList(l && KINDS[l[1]] ? l[1] : 'setup');
+}
+window.addEventListener('hashchange', route);
+
+const brand = kind => `<div class="brand"><div class="num">58</div>
+  <div class="bt"><b>KF MOTORSPORTS</b><span>${KINDS[kind].sub}</span></div>
+  <div class="stripes"><i class="s1"></i><i class="s2"></i></div></div>`;
+
+/* ---------- list view ---------- */
+let lastOpened = null;
+function renderList(kind) {
+  // drop a sheet that was opened and never filled in
+  if (lastOpened && DB[lastOpened] && isBlank(DB[lastOpened])) { delete DB[lastOpened]; persist(); }
+  lastOpened = null; CUR = null;
+
+  const K = KINDS[kind];
+  const sheets = Object.values(DB).filter(s => kindOf(s) === kind).sort((a, b) =>
+    (b.date || '').localeCompare(a.date || '') || b.updated - a.updated);
+  const meta = s => kind === 'motor'
+    ? [s.motor && 'Motor ' + s.motor, s.meetlaps && s.meetlaps + ' laps this meeting', s.overlaps && s.overlaps + ' overall'].filter(Boolean).join('  ·  ')
+    : [s.chassis && 'Chassis ' + s.chassis, s.motor && 'Motor ' + s.motor].filter(Boolean).join('  ·  ');
+
+  app.innerHTML = `
+    <div class="top">${brand(kind)}
+      <div class="tabs">${Object.entries(KINDS).map(([k, x]) => `<button data-kind="${k}" class="${k === kind ? 'on' : ''}">${x.tab}</button>`).join('')}</div>
+    </div>
+    ${storageOK ? '' : '<div class="warn">This browser is blocking storage, so sheets won\'t be kept. Hit Backup before you close the page.</div>'}
+    <div class="actions"><button class="btn pri" id="new">${ICON.plus}${K.add}</button></div>
+    <div class="tools">
+      <button class="btn sec" id="bk">Backup</button>
+      <button class="btn sec" id="rs">Restore</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </div>
+    <div class="hint">${sheets.length} ${K.noun}${sheets.length === 1 ? '' : 's'} on this phone. Backup saves both tabs.</div>
+    <div class="list">
+      ${sheets.length ? sheets.map(s => `
+        <button class="item" data-id="${s.id}"><div class="body">
+          <div class="d">${esc(s.date ? dmy(s.date) : 'No date')}</div>
+          <div class="n">${esc([s.track, s.event].filter(Boolean).join(' · ') || 'No track or event yet')}</div>
+          <div class="m">${esc(meta(s))}</div>
+        </div>${ICON.right}</button>`).join('')
+      : `<div class="empty">No ${K.noun}s yet</div>`}
+    </div>`;
+
+  app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => location.replace('#list=' + b.dataset.kind));
+  app.querySelector('#new').onclick = () => {
+    const s = newSheet(kind); DB[s.id] = s; persist(); location.hash = 's=' + s.id;
+  };
+  app.querySelectorAll('.item').forEach(b => b.onclick = () => location.hash = 's=' + b.dataset.id);
+  app.querySelector('#bk').onclick = backup;
+  const f = app.querySelector('#file');
+  app.querySelector('#rs').onclick = () => f.click();
+  f.onchange = () => f.files[0] && restore(f.files[0], kind);
+  window.scrollTo(0, 0);
+}
+
+/* ---------- editor shell, shared by both sheet types ---------- */
+function headHTML(defs, s) {
+  return `<section class="card" id="sec-info"><h2>Event</h2><div class="in pad"><div class="hgrid">
+    ${defs.map(h => `<div class="${h.full ? 'full' : ''}"><label class="lab" for="h-${h.k}">${h.l}</label>
+      <input class="tx" id="h-${h.k}" ${h.type ? `type="${h.type}"` : 'placeholder=" "'} ${h.num ? `inputmode="${h.num}"` : ''} data-h="${h.k}" value="${esc(s[h.k])}"></div>`).join('')}
+  </div></div></section>`;
+}
+function shell(s, chips, body) {
+  const K = KINDS[kindOf(s)];
+  app.innerHTML = `
+    <div class="top">
+      <div class="bar"><button class="back" id="back">${ICON.left}${K.tab}</button>
+        <div class="title" id="ttl">${esc(sheetName(s))}</div>
+        <div class="saved${storageOK ? '' : ' bad'}" id="sv">${storageOK ? 'Saved' : 'Not saving'}</div></div>
+      <nav class="chips">${chips.map(([id, l]) => `<a href="#" data-to="${id}">${l}</a>`).join('')}</nav>
+    </div>
+    ${body}
+    <div class="foot"><button class="btn del" id="del">Delete this ${K.noun}</button></div>`;
+
+  CUR = s; lastOpened = s.id;
+  const home = '#list=' + kindOf(s);
+  app.querySelector('#back').onclick = () => { flush(); location.hash = home; };
+  app.querySelectorAll('.chips a').forEach(a => a.onclick = e => {
+    e.preventDefault();
+    document.getElementById('sec-' + a.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  app.querySelector('#del').onclick = () => {
+    if (confirm('Delete "' + sheetName(s) + '"? This can\'t be undone.')) {
+      delete DB[s.id]; persist(); lastOpened = null; location.hash = home;
+    }
+  };
+  window.scrollTo(0, 0);
+}
+function renderEditor(s) { kindOf(s) === 'motor' ? renderMotor(s) : renderSetup(s); }
+
+/* ---------- setup sheet editor ---------- */
+function cellHTML(key, i, row, val) {
+  if (row.o) {
+    return `<select class="cell" required data-k="${key}" data-i="${i}" aria-label="${esc(row.l)} ${SESS[i]}">
+      <option value="">–</option>${row.o.map(o => `<option value="${o}"${o === val ? ' selected' : ''}>${o.replace('-', '\u2212')}</option>`).join('')}</select>`;
+  }
+  return `<input class="cell" placeholder="–" data-k="${key}" data-i="${i}" value="${esc(val)}" aria-label="${esc(row.l)} ${SESS[i]}">`;
+}
+function renderSetup(s) {
+  const v = s.v;
+  const get = (k, i) => (v[k] || [])[i] || '';
+  const sections = SECTIONS.map(sec => {
+    const grid = sec.rows.filter(r => !r.long);
+    const long = sec.rows.filter(r => r.long);
+    const gridHTML = grid.length ? `
+      <div class="row head"><div></div>${SESS.map(x => `<div>${x}</div>`).join('')}</div>
+      ${grid.map(r => { const k = sec.id + '.' + r.k; return `
+        <div class="row"><div class="rl">${esc(r.l)}</div>
+        ${[0, 1, 2, 3].map(i => cellHTML(k, i, r, get(k, i))).join('')}</div>`; }).join('')}` : '';
+    const longHTML = long.map(r => { const k = sec.id + '.' + r.k; return `
+      <div class="long"><div class="rl">${esc(r.l)}</div>
+      ${SESS.map((x, i) => `<div class="lr"><span>${x}</span>${r.long === 2
+        ? `<textarea class="tx" placeholder=" " data-k="${k}" data-i="${i}" aria-label="${esc(r.l)} ${x}">${esc(get(k, i))}</textarea>`
+        : `<input class="tx" placeholder=" " data-k="${k}" data-i="${i}" value="${esc(get(k, i))}" aria-label="${esc(r.l)} ${x}">`}</div>`).join('')}
+      </div>`; }).join('');
+    return `<section class="card${sec.alt ? ' alt' : ''}" id="sec-${sec.id}"><h2>${sec.name}</h2>
+      <div class="in">${longHTML}${long.length && grid.length ? '<div class="sub"></div>' : ''}${gridHTML}</div></section>`;
+  }).join('');
+
+  shell(s, [['info', 'Event'], ...SECTIONS.map(x => [x.id, x.short]), ['notes', 'Notes']], `
+    ${headHTML(HEAD, s)}
+    ${sections}
+    <section class="card alt" id="sec-notes"><h2>Notes</h2><div class="in pad">
+      <textarea class="tx" placeholder=" " data-h="notes" rows="5" aria-label="Notes">${esc(s.notes)}</textarea></div></section>`);
+}
+
+/* ---------- motor maintenance editor ---------- */
+function renderMotor(s) {
+  const v = s.v;
+  const tables = MOTOR_TABLES.map(t => {
+    const tpl = '40px ' + t.cols.map(c => c.w ? 'minmax(0,2fr)' : 'minmax(0,1fr)').join(' ');
+    return `<section class="card${t.alt ? ' alt' : ''}" id="sec-${t.id}"><h2>${t.name}</h2><div class="in">
+      <div class="mrow head" style="grid-template-columns:${tpl}"><div>Cyl</div>${t.cols.map(c => `<div>${c.l}</div>`).join('')}</div>
+      ${CYL.map(n => `<div class="mrow" style="grid-template-columns:${tpl}"><div class="cyl">${n}</div>
+        ${t.cols.map(c => { const k = c.k + '.' + n; return `<input class="cell${c.w ? ' l' : ''}" placeholder="–"
+          ${c.num ? `inputmode="${c.num}"` : ''} data-k="${k}" value="${esc(v[k])}" aria-label="${c.l} cylinder ${n}">`; }).join('')}</div>`).join('')}
+    </div></section>`;
+  }).join('');
+
+  shell(s, [['info', 'Event'], ['valves', 'Valves'], ['springs', 'Springs'], ['plugs', 'Plugs'], ['fluids', 'Coolant & oil'], ['notes', 'Comments']], `
+    ${headHTML(MOTOR_HEAD, s)}
+    ${tables}
+    <section class="card alt" id="sec-fluids"><h2>Coolant, oil and filter</h2><div class="in pad"><div class="hgrid">
+      ${FLUIDS.map(f => `<div><label class="lab" for="f-${f.k}">${f.l}</label>
+        <input class="tx" id="f-${f.k}" placeholder=" " ${f.num ? `inputmode="${f.num}"` : ''} data-k="${f.k}" value="${esc(v[f.k])}"></div>`).join('')}
+      <div class="full"><label class="lab" for="f-filter">Filter condition when cut</label>
+        <textarea class="tx" id="f-filter" placeholder=" " data-k="filter" rows="3">${esc(v.filter)}</textarea></div>
+    </div></div></section>
+    <section class="card" id="sec-notes"><h2>General comments</h2><div class="in pad">
+      <textarea class="tx" placeholder=" " data-h="notes" rows="5" aria-label="General comments">${esc(s.notes)}</textarea></div></section>`);
+}
+
+/* ---------- one edit handler for whichever sheet is open ---------- */
+let CUR = null, saveT, dirty = false;
+function onEdit(e) {
+  const s = CUR, el = e.target;
+  if (!s || !app.contains(el)) return;
+  if (el.dataset.h) s[el.dataset.h] = el.value;
+  else if (el.dataset.k) {
+    if (el.dataset.i === undefined) s.v[el.dataset.k] = el.value;
+    else {
+      const arr = s.v[el.dataset.k] || (s.v[el.dataset.k] = ['', '', '', '']);
+      arr[+el.dataset.i] = el.value;
+    }
+  } else return;
+  s.updated = Date.now();
+  const sv = document.getElementById('sv'), ttl = document.getElementById('ttl');
+  if (ttl) ttl.textContent = sheetName(s);
+  if (sv) { sv.textContent = 'Saving…'; sv.className = 'saved'; }
+  dirty = true;
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    const ok = persist(); dirty = false; const el2 = document.getElementById('sv');
+    if (el2) { el2.textContent = ok ? 'Saved' : 'Not saving'; el2.className = 'saved' + (ok ? '' : ' bad'); }
+  }, 250);
+}
+app.addEventListener('input', onEdit);
+app.addEventListener('change', onEdit);
+// flush only if an edit is still waiting to be written
+function flush() { if (dirty) { clearTimeout(saveT); persist(); dirty = false; } }
+window.addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+/* ---------- backup / restore ---------- */
+function backup() {
+  const blob = new Blob([JSON.stringify({ app: 'kfm-setup', version: 1, exported: new Date().toISOString(), sheets: DB }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'KF Motorsports backup ' + todayISO() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function restore(file, kind) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      const incoming = data.sheets || data;
+      let added = 0, updated = 0;
+      for (const [id, s] of Object.entries(incoming)) {
+        if (!s || typeof s !== 'object' || !s.v) continue;
+        if (!DB[id]) { DB[id] = s; added++; }
+        else if ((s.updated || 0) > (DB[id].updated || 0)) { DB[id] = s; updated++; }
+      }
+      persist();
+      alert(`Restore done: ${added} new, ${updated} updated. Newer copies on this phone were kept.`);
+      renderList(kind || 'setup');
+    } catch (e) { alert('That file isn\'t a setup backup.'); }
+  };
+  r.readAsText(file);
+}
+
+/* offline support: only works when served over https (GitHub Pages) or localhost */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+route();
+</script>
+</body>
+</html>
